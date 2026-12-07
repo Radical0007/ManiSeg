@@ -1,76 +1,78 @@
 # MC3WD-SEGBC
 
-**一种用于 YOLO 模型的高维特征评估框架**  
-*A High-Dimensional Feature Evaluation Framework for YOLO*
+**English** · [简体中文](README.zh-CN.md)
 
-MC3WD-SEGBC（Manifold Collision 3WD Semantic-Entropy GBC）结合语义熵驱动的粒球计算与异类流形碰撞三支决策，用于分析 YOLO 高维实例特征的语义组织、类别边界和低维可视化质量。框架同时引入视觉–语义保真度（VSF），从几何结构保持与语义邻域一致性两个方面评估降维结果。
+**A High-Dimensional Feature Evaluation Framework for YOLO**
 
-本仓库提供框架的方法说明、算法流程、实验结果、CSV 数据及可视化配图。
+MC3WD-SEGBC (Manifold Collision 3WD Semantic-Entropy GBC) combines semantic entropy-driven granular-ball computing with three-way decisions based on cross-class manifold collisions. It analyzes the semantic organization and class boundaries of high-dimensional YOLO instance features. The framework introduces visual–semantic fidelity (VSF) to evaluate how well low-dimensional projections preserve geometric structure and maintain semantic consistency within neighborhoods.
 
-## 研究动机
+This repository contains the method, algorithms, experimental results, CSV data, and figures.
 
-检测精度和二维散点图分别反映模型性能与特征分布的一部分信息。仅观察 t-SNE、UMAP 等投影的视觉分离效果，难以判断高维空间中的邻域是否被保留，也难以识别长尾分布、语义纠缠和流形各向异性造成的边界冲突。
+## Motivation
 
-本框架将高维空间的粒球覆盖与异类碰撞作为边界分析依据，并用独立的投影质量指标检查低维表示。
+Detection accuracy measures model performance, and two-dimensional scatterplots show how projected features are distributed. Visual separation in a t-SNE or UMAP projection gives limited insight into whether the projection preserves high-dimensional neighborhoods. It can also obscure boundary conflicts caused by long-tailed distributions, semantic entanglement, or manifold anisotropy.
 
-## 核心方法
+The framework analyzes class boundaries using granular-ball coverage and cross-class collisions in the original high-dimensional space. It evaluates low-dimensional representations with a separate measure of projection quality.
 
-- **语义熵驱动粒化**：利用样本预测概率的平均分布计算粒球语义熵，结合二元分裂与信息增益约束，构建语义一致的局部表示。
-- **鲁棒粒球包络**：使用距离的 95% 分位数定义有效覆盖半径，减轻长尾末端和离群样本对球体半径的影响。
-- **异类流形碰撞三支划分**：依据不同主导语义粒球的碰撞和样本实际覆盖关系，将样本划为正域 POS、边界域 BND 和负域 NEG。
-- **视觉–语义保真度 VSF**：结合几何拓扑保真度 GTF 与语义邻域一致性 SNH，并支持多邻域尺度的积分评价。
+## Core Methods
 
-## 处理流程
+- **Semantic entropy-driven granulation.** The framework averages predicted class probabilities to compute the semantic entropy of each granular ball. Binary splits subject to an information gain criterion produce semantically coherent local representations.
+- **Robust granular-ball coverage.** The 95th percentile of distances from the ball center defines its effective coverage radius, reducing the influence of tail samples and outliers.
+- **Three-way partitioning via cross-class manifold collisions.** Collisions between granular balls with different dominant classes, together with which samples the balls actually cover, determine the positive (POS), boundary (BND), and negative (NEG) regions.
+- **Visual–semantic fidelity (VSF).** VSF combines geometric-topological fidelity (GTF) and semantic neighborhood homogeneity (SNH). The framework can also integrate VSF across multiple neighborhood sizes.
+
+## Workflow
 
 ```mermaid
 flowchart TD
-    A[标注目标实例与预训练 YOLO] --> B[联合训练与流形对齐]
-    B --> C[目标裁剪与骨干特征提取]
-    C --> D[全局平均池化 获得特征 X 与预测概率 P]
-    D --> E[语义熵驱动的递归粒球构建]
-    E --> F[异类粒球碰撞检测]
-    F --> G[POS BND NEG 三支划分]
-    D --> H[低维投影 Y]
-    D --> I[GTF SNH VSF 评估]
+    A["Annotated object instances and a pretrained YOLO model"] --> B["Joint training and manifold alignment"]
+    B --> C["Crop objects and extract backbone features"]
+    C --> D["Apply global average pooling for features X and collect predicted probabilities P"]
+    D --> E["Recursively construct granular balls using semantic entropy"]
+    E --> F["Detect cross-class granular-ball collisions"]
+    F --> G["Partition samples into POS, BND, and NEG"]
+    D --> H["Compute low-dimensional projection Y"]
+    D --> I["Evaluate GTF, SNH, and VSF"]
     H --> I
-    G --> J[特征结构与边界可视化]
+    G --> J["Visualize feature structure and boundaries"]
     H --> J
 ```
 
-训练配置、特征提取和评估步骤见[实验流程](docs/reproducibility.md)。
+Training settings, feature extraction, and evaluation steps are detailed in the [experimental protocol](docs/reproducibility.md).
 
-## 主要实验结果
+## Main Experimental Results
 
-实验采用 COCO 中 9 个类别、共 16,873 个样本，检测模型覆盖 YOLO11、YOLOv12 和 YOLO26 的 n/s/m/l/x 五种尺度。框架机制重点比较 YOLO11n、YOLO11x 与 YOLO26x。
+The experiments use 16,873 samples from nine COCO classes. They cover five model sizes (n, s, m, l, and x) for YOLO11, YOLOv12, and YOLO26. The detailed analysis of the framework focuses on YOLO11n, YOLO11x, and YOLO26x.
 
-| 模型 | Silhouette ↑ | VSF ↑ | GTF ↑ | SNH ↑ | BND Rate/% ↓ |
+| Model | Silhouette ↑ | VSF ↑ | GTF ↑ | SNH ↑ | BND Rate (%) ↓ |
 | --- | --- | --- | --- | --- | --- |
 | YOLO11n | 0.425 | 0.829 | 0.735 | 0.916 | 10.05 |
 | YOLO11x | 0.597 | 0.845 | 0.769 | 0.921 | 1.82 |
 | YOLO26x | 0.654 | 0.865 | 0.769 | 0.961 | 0.30 |
 
-在这三组实验中，YOLO26x 的 VSF、SNH 和轮廓系数最高，BND Rate 最低；其 GTF 与 YOLO11x 相同。结果反映该实验设置下更好的语义邻域一致性和较少的异类边界冲突。完整数据及评估口径见[实验说明](docs/experiments.md)。
+Across these three models, YOLO26x had the highest silhouette score, VSF, and SNH and the lowest BND rate. Its GTF matched that of YOLO11x. Under this experimental setup, the results indicate greater semantic neighborhood homogeneity and fewer cross-class boundary conflicts. See the [experimental results and metric definitions](docs/experiments.md).
 
-### 特征分布与三支边界
+### Feature Distributions and Three-Way Boundaries
 
-下图同时展示类别投影、三支区域以及碰撞点。
+The figures show class projections, the three decision regions, and collision points.
 
 | YOLO11n | YOLO11x | YOLO26x |
 | --- | --- | --- |
-| ![YOLO11n 特征与三支边界](assets/figures/image1.jpeg) | ![YOLO11x 特征与三支边界](assets/figures/image2.jpeg) | ![YOLO26x 特征与三支边界](assets/figures/image3.jpeg) |
+| ![YOLO11n features and three-way boundaries](assets/figures/image1.jpeg) | ![YOLO11x features and three-way boundaries](assets/figures/image2.jpeg) | ![YOLO26x features and three-way boundaries](assets/figures/image3.jpeg) |
 
-## 文档与数据
+## Documentation and Data
 
-- [方法、公式与 3 个算法](docs/method.md)
-- [实验设置、5 张完整数据表与消融配图](docs/experiments.md)
-- [实验配置与评估流程](docs/reproducibility.md)
-- [论文信息与 26 条参考文献](docs/references.md)
-- [CSV 实验数据](results/README.md)
-- [实验配图与图号索引](assets/figures/README.md)
+- [Method, equations, and three algorithms](docs/method.md)
+- [Experimental setup, five complete tables, and ablation figures](docs/experiments.md)
+- [Experimental configuration and evaluation workflow](docs/reproducibility.md)
+- [Paper details and 26 references](docs/references.md)
+- [Experimental data in CSV format](results/README.md)
+- [Experimental figures and figure index](assets/figures/README.md)
 
 ```text
 .
 ├── README.md
+├── README.zh-CN.md
 ├── docs/
 │   ├── method.md
 │   ├── experiments.md
@@ -84,10 +86,10 @@ flowchart TD
     └── image1.jpeg … image19.jpeg
 ```
 
-## 后续方向
+## Future Work
 
-将评估范围扩展至其他检测架构，以及分割、跟踪和多模态任务；进一步验证不同数据分布和投影设置下的结构保持与边界分析效果。
+Future work includes extending the evaluation to other detection architectures and to segmentation, tracking, and multimodal tasks. It also includes assessing structure preservation and boundary analysis across different data distributions and projection settings.
 
-## 作者
+## Authors
 
-吴骏一、王维政、蒋毅、沈姿彤、石孝安、田立勤。作者单位、基金项目与通信信息见[论文信息](docs/references.md)。
+Junyi Wu, Weizheng Wang, Yi Jiang, Zitong Shen, Xiaoan Shi, and Liqin Tian. Author affiliations, funding, and correspondence details are listed in the [paper information](docs/references.md).
